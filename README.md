@@ -8,6 +8,7 @@ O Keyron só lê. Nenhum componente daqui dá permissão de escrita, cria chave 
 
 | Componente | Para | Acesso que dá ao Keyron |
 |---|---|---|
+| [`aws/customer-access`](aws/customer-access/README.md) | AWS: inventário | a role `keyron-reader`, só leitura de configuração, assumida pelo Keyron com o `ExternalId` da sua empresa |
 | [`gcp/customer-sink`](gcp/customer-sink/README.md) | Google Cloud: inventário e logs de auditoria Admin Activity | log sink para o tópico da sua empresa no Keyron; `roles/cloudasset.viewer` e `roles/browser` |
 
 ## Versões
