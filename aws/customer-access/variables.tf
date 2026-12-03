@@ -24,3 +24,14 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "event_bus_arn" {
+  description = "Optional. Your company's event bus in Keyron, shown under Administration > Connect your cloud. With it, this module also creates the keyron-events role, which the events-region rules use to send write calls of this account to that bus, and nothing else."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.event_bus_arn == null || can(regex("^arn:aws:events:sa-east-1:[0-9]{12}:event-bus/keyron-[a-z][a-z0-9]{1,7}-tnt-[a-z][a-z0-9-]{1,24}[a-z0-9]$", var.event_bus_arn))
+    error_message = "event_bus_arn must be the Keyron event bus shown in Keyron (in sa-east-1)."
+  }
+}

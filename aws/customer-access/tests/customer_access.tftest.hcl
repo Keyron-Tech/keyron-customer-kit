@@ -72,3 +72,66 @@ run "refuses_an_external_id_that_is_not_keyrons" {
 
   expect_failures = [var.external_id]
 }
+
+run "no_events_role_unless_asked" {
+  command = plan
+
+  assert {
+    condition     = length(aws_iam_role.keyron_events) == 0 && output.events_role_arn == null
+    error_message = "without event_bus_arn, nothing but the reader role"
+  }
+}
+
+run "the_events_role_only_puts_events_on_the_keyron_bus" {
+  command = plan
+
+  variables {
+    event_bus_arn = "arn:aws:events:sa-east-1:123456789012:event-bus/keyron-dev-tnt-acme"
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role_policy.keyron_events[0].policy).Statement == [{
+      Sid      = "OnlyTheKeyronBus"
+      Effect   = "Allow"
+      Action   = "events:PutEvents"
+      Resource = "arn:aws:events:sa-east-1:123456789012:event-bus/keyron-dev-tnt-acme"
+    }]
+    error_message = "the events role only puts events on the company's Keyron bus"
+  }
+  assert {
+    condition     = jsondecode(aws_iam_role.keyron_events[0].assume_role_policy).Statement[0].Principal == { Service = "events.amazonaws.com" }
+    error_message = "only EventBridge assumes the events role"
+  }
+}
+
+run "refuses_a_bus_that_is_not_keyrons" {
+  command = plan
+
+  variables {
+    event_bus_arn = "arn:aws:events:us-east-1:123456789012:event-bus/default"
+  }
+
+  expect_failures = [var.event_bus_arn]
+}
+
+run "a_region_forwards_only_write_calls" {
+  command = plan
+
+  module {
+    source = "./events-region"
+  }
+
+  variables {
+    event_bus_arn   = "arn:aws:events:sa-east-1:123456789012:event-bus/keyron-dev-tnt-acme"
+    events_role_arn = "arn:aws:iam::210987654321:role/keyron-events"
+  }
+
+  assert {
+    condition     = jsondecode(aws_cloudwatch_event_rule.keyron.event_pattern) == { "detail-type" = ["AWS API Call via CloudTrail"], detail = { readOnly = [false] } }
+    error_message = "the rule takes only write calls recorded by CloudTrail"
+  }
+  assert {
+    condition     = aws_cloudwatch_event_target.keyron.arn == "arn:aws:events:sa-east-1:123456789012:event-bus/keyron-dev-tnt-acme"
+    error_message = "the rule sends only to the Keyron bus"
+  }
+}
