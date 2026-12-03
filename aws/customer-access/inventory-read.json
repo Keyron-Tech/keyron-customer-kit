@@ -16,6 +16,7 @@
         "ecs:ListServices",
         "ecs:ListTagsForResource",
         "iam:GetRole",
+        "iam:ListAccountAliases",
         "iam:ListRoles",
         "lambda:ListFunctions",
         "rds:DescribeDBInstances",

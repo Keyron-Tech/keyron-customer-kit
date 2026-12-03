@@ -41,7 +41,7 @@ A mesma tela mostra o `main.tf` abaixo já preenchido.
    }
 
    module "keyron" {
-     source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.0.0"
+     source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.1.0"
 
      keyron_principal_arn = "arn:aws:iam::<conta-keyron>:role/<role-do-keyron>"
      external_id          = "keyron-<valor-da-sua-empresa>"
@@ -63,7 +63,7 @@ A mesma tela mostra o `main.tf` abaixo já preenchido.
    tofu output account_id
    ```
 
-3. Em **Conectar sua nuvem**, informe o **id da conta** e as **regiões** que a sua empresa usa. O Keyron só lê essas regiões, mais os serviços globais (IAM e a lista de buckets do S3).
+3. Em **Conectar sua nuvem**, informe o **id da conta**, as **regiões** que a sua empresa usa e, se quiser, um **nome** para a conta. O Keyron só lê essas regiões, mais os serviços globais (IAM e a lista de buckets do S3).
 
 Para mais de uma conta, aplique o módulo em cada uma, com o mesmo `external_id`.
 
@@ -76,7 +76,7 @@ Para mais de uma conta, aplique o módulo em cada uma, com o mesmo `external_id`
 | S3 | buckets: região, versionamento, bloqueio de acesso público, criptografia e tags (sem objetos nem políticas de bucket) |
 | Lambda | funções: runtime, memória, rede e role (sem código nem variáveis de ambiente) |
 | ECS | clusters e serviços |
-| IAM | roles: nome, caminho e tags (sem as políticas) |
+| IAM | roles: nome, caminho e tags (sem as políticas); o alias da conta, para mostrar ao lado do id |
 | SQS e SNS | filas e tópicos: configuração e tags (sem mensagens) |
 
 Toda chamada que o Keyron faz com a role fica registrada no Keyron e aparece para a sua empresa. Na sua conta, as chamadas aparecem no CloudTrail com o nome de sessão `keyron-<sua-empresa>`.

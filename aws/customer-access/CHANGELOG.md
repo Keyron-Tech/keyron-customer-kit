@@ -2,6 +2,10 @@
 
 Versões do módulo `aws/customer-access`. Cada versão é uma tag `aws-customer-access/vX.Y.Z` imutável no repositório `keyron-customer-kit`.
 
+## 1.1.0 (2026-12-03)
+
+- A política `keyron-inventory-read` ganha `iam:ListAccountAliases`, para o Keyron mostrar o alias da conta ao lado do id. Só leitura. Sem essa versão, o Keyron mostra só o id ou o nome informado na tela.
+
 ## 1.0.0 (2026-11-26)
 
 Primeira versão publicada.
