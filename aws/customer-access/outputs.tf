@@ -12,3 +12,8 @@ output "events_role_arn" {
   description = "The role the events-region rules use; null without event_bus_arn."
   value       = var.event_bus_arn == null ? null : aws_iam_role.keyron_events[0].arn
 }
+
+output "pgaudit_log_groups" {
+  description = "The RDS log groups whose pgAudit lines go to Keyron."
+  value       = sort(keys(aws_cloudwatch_log_subscription_filter.keyron_pgaudit))
+}

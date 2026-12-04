@@ -35,3 +35,25 @@ variable "event_bus_arn" {
     error_message = "event_bus_arn must be the Keyron event bus shown in Keyron (in sa-east-1)."
   }
 }
+
+variable "pgaudit_destination_arn" {
+  description = "Optional. Your company's pgAudit destination in Keyron, shown under Administration > Connect your cloud. With it and pgaudit_log_groups, the AUDIT lines of those RDS logs go to Keyron, which keeps only who, when, the object and the kind of command, never the statement."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.pgaudit_destination_arn == null || can(regex("^arn:aws:logs:sa-east-1:[0-9]{12}:destination:keyron-[a-z][a-z0-9]{1,7}-tnt-[a-z][a-z0-9-]{1,24}[a-z0-9]-pgaudit$", var.pgaudit_destination_arn))
+    error_message = "pgaudit_destination_arn must be the Keyron pgAudit destination shown in Keyron (in sa-east-1)."
+  }
+}
+
+variable "pgaudit_log_groups" {
+  description = "The postgresql log groups of your RDS instances in sa-east-1 with pgAudit on, e.g. /aws/rds/instance/<instance>/postgresql."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for g in var.pgaudit_log_groups : can(regex("^/aws/rds/(instance|cluster)/[A-Za-z0-9-]{1,63}/postgresql$", g))])
+    error_message = "pgaudit_log_groups are RDS postgresql log groups: /aws/rds/instance/<instance>/postgresql."
+  }
+}

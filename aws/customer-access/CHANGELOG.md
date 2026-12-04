@@ -2,6 +2,10 @@
 
 Versões do módulo `aws/customer-access`. Cada versão é uma tag `aws-customer-access/vX.Y.Z` imutável no repositório `keyron-customer-kit`.
 
+## 1.3.0 (2026-12-04)
+
+- Opcional: o pgAudit do RDS. Com `pgaudit_destination_arn` e `pgaudit_log_groups`, o módulo cria uma assinatura `keyron-pgaudit` em cada log group `postgresql`, só com as linhas `AUDIT:`, para o destino da sua empresa no Keyron. O Keyron guarda quem, quando, o objeto e o tipo de comando, nunca o texto do comando. Sem essas variáveis, nada muda.
+
 ## 1.2.0 (2026-12-03)
 
 - Opcional: os eventos do CloudTrail. Com `event_bus_arn`, o módulo cria a role `keyron-events`, que só o EventBridge desta conta assume e que só envia eventos ao barramento da sua empresa no Keyron. O novo módulo `events-region` cria, em cada região, a regra que encaminha as chamadas de escrita. Sem `event_bus_arn`, nada muda.

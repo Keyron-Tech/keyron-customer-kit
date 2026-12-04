@@ -135,3 +135,44 @@ run "a_region_forwards_only_write_calls" {
     error_message = "the rule sends only to the Keyron bus"
   }
 }
+
+run "pgaudit_sends_only_audit_lines_to_the_keyron_destination" {
+  command = plan
+
+  variables {
+    pgaudit_destination_arn = "arn:aws:logs:sa-east-1:123456789012:destination:keyron-dev-tnt-acme-pgaudit"
+    pgaudit_log_groups      = ["/aws/rds/instance/pagamentos-db/postgresql"]
+  }
+
+  assert {
+    condition     = aws_cloudwatch_log_subscription_filter.keyron_pgaudit["/aws/rds/instance/pagamentos-db/postgresql"].filter_pattern == "\"AUDIT:\""
+    error_message = "only the pgAudit lines leave the log group"
+  }
+  assert {
+    condition     = aws_cloudwatch_log_subscription_filter.keyron_pgaudit["/aws/rds/instance/pagamentos-db/postgresql"].destination_arn == "arn:aws:logs:sa-east-1:123456789012:destination:keyron-dev-tnt-acme-pgaudit"
+    error_message = "the lines go only to the Keyron destination"
+  }
+}
+
+run "no_pgaudit_unless_asked" {
+  command = plan
+
+  variables {
+    pgaudit_log_groups = ["/aws/rds/instance/pagamentos-db/postgresql"]
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_log_subscription_filter.keyron_pgaudit) == 0
+    error_message = "without the destination, no subscription filter"
+  }
+}
+
+run "refuses_a_log_group_that_is_not_rds" {
+  command = plan
+
+  variables {
+    pgaudit_log_groups = ["/aws/lambda/x"]
+  }
+
+  expect_failures = [var.pgaudit_log_groups]
+}

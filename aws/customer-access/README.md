@@ -43,7 +43,7 @@ A mesma tela mostra o `main.tf` abaixo já preenchido.
    }
 
    module "keyron" {
-     source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.2.0"
+     source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.3.0"
 
      keyron_principal_arn = "arn:aws:iam::<conta-keyron>:role/<role-do-keyron>"
      external_id          = "keyron-<valor-da-sua-empresa>"
@@ -104,7 +104,7 @@ provider "aws" {
 }
 
 module "keyron" {
-  source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.2.0"
+  source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.3.0"
 
   keyron_principal_arn = "arn:aws:iam::<conta-keyron>:role/<role-do-keyron>"
   external_id          = "keyron-<valor-da-sua-empresa>"
@@ -112,14 +112,14 @@ module "keyron" {
 }
 
 module "keyron_events_sa_east_1" {
-  source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access/events-region?ref=aws-customer-access/v1.2.0"
+  source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access/events-region?ref=aws-customer-access/v1.3.0"
 
   event_bus_arn   = "arn:aws:events:sa-east-1:<conta-keyron>:event-bus/keyron-<ambiente>-tnt-<sua-empresa>"
   events_role_arn = module.keyron.events_role_arn
 }
 
 module "keyron_events_us_east_1" {
-  source    = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access/events-region?ref=aws-customer-access/v1.2.0"
+  source    = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access/events-region?ref=aws-customer-access/v1.3.0"
   providers = { aws = aws.us_east_1 }
 
   event_bus_arn   = "arn:aws:events:sa-east-1:<conta-keyron>:event-bus/keyron-<ambiente>-tnt-<sua-empresa>"
@@ -129,6 +129,34 @@ module "keyron_events_us_east_1" {
 
 A regra de cada região só encaminha: nada fica guardado fora de São Paulo. **Se a sua organização tem uma SCP que nega regiões fora do Brasil**, ela precisa de uma exceção em us-east-1 para as ações do EventBridge acima e para o `events:PutEvents` da role `keyron-events`. O custo é o do EventBridge entre contas, cobrado por evento encaminhado.
 
+## pgAudit do RDS (opcional)
+
+Com o pgAudit, o Keyron vê as mudanças **dentro** dos bancos RDS for PostgreSQL: criação e alteração de tabelas (DDL), de papéis e permissões (ROLE) e, se a sua empresa quiser, escritas de contas de pessoas (WRITE). Cada linha vira uma mudança da instância, feita por uma conta de banco que a sua empresa diz no Keyron se é uma pessoa, um pipeline de migração ou uma conta compartilhada.
+
+**O que vai para o Keyron:** só as linhas `AUDIT:` do log `postgresql`, pela assinatura do log group no destino da sua empresa no Keyron, em São Paulo. **O Keyron remove o texto do comando, os parâmetros e o IP de origem antes de guardar**; ficam quem, quando, o banco, o objeto e o tipo de comando. Os logs da sua conta e a retenção deles não mudam.
+
+**Pré-requisitos, na sua instância** (o módulo não muda o seu banco):
+
+- no parameter group: `shared_preload_libraries` com `pgaudit` (mantendo o que já existe) e reboot; `pgaudit.log = ddl,role` (inclua `write` só se quiser as escritas); `pgaudit.log_parameter = 0`;
+- em cada banco auditado, `CREATE EXTENSION pgaudit;` com o usuário mestre;
+- a exportação do log `postgresql` para o CloudWatch Logs;
+- a instância em sa-east-1, a região do destino.
+
+**Uso:** no módulo, informe o destino mostrado em **Conectar sua nuvem** e os log groups:
+
+```hcl
+module "keyron" {
+  source = "git::https://github.com/Keyron-Tech/keyron-customer-kit.git//aws/customer-access?ref=aws-customer-access/v1.3.0"
+
+  keyron_principal_arn    = "arn:aws:iam::<conta-keyron>:role/<role-do-keyron>"
+  external_id             = "keyron-<valor-da-sua-empresa>"
+  pgaudit_destination_arn = "arn:aws:logs:sa-east-1:<conta-keyron>:destination:keyron-<ambiente>-tnt-<sua-empresa>-pgaudit"
+  pgaudit_log_groups      = ["/aws/rds/instance/<sua-instancia>/postgresql"]
+}
+```
+
+Permissões de quem aplica: `logs:PutSubscriptionFilter`, `logs:DescribeSubscriptionFilters` e, para remover, `logs:DeleteSubscriptionFilter`. O custo é o do CloudWatch Logs na sua conta, que você já paga pela exportação, e cada log group aceita até duas assinaturas.
+
 ## Remover
 
-Remova os blocos `module "keyron"` e `module "keyron_events_*"` e rode `tofu apply`, ou apague as roles `keyron-reader` e `keyron-events` e as regras `keyron-cloudtrail-writes` no console. O Keyron deixa de ler a conta na próxima leitura e de receber os eventos na hora.
+Remova os blocos `module "keyron"` e `module "keyron_events_*"` e rode `tofu apply`, ou apague as roles `keyron-reader` e `keyron-events`, as regras `keyron-cloudtrail-writes` e as assinaturas `keyron-pgaudit` no console. O Keyron deixa de ler a conta na próxima leitura e de receber os eventos na hora.
